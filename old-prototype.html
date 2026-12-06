@@ -1,0 +1,493 @@
+<meta charset="utf-8">
+<title>Majhi Vahi Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one phone-sized chat app, full screen on a phone, framed and centred on a laptop. Single light look, like WhatsApp. */
+:root {
+  --ink: #1E2A38;
+  --muted: #5F6B72;
+  --green: #1F5E4F;
+  --green-2: #2B7A66;
+  --red: #A8322A;
+  --turmeric: #E3A72F;
+  --chat-bg: #ECE5DA;
+  --bubble-out: #D9F2C6;
+  --bubble-in: #FFFFFF;
+  --page: #DCD6CB;
+  --line: #D9D2C4;
+  --font-body: 'Mukta', 'Noto Sans', Arial, sans-serif;
+  --font-head: 'Baloo 2', 'Mukta', Arial, sans-serif;
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body { background: var(--page); color: var(--ink); font-family: var(--font-body); font-size: 16px; display: flex; justify-content: center; align-items: center; }
+* { box-sizing: border-box; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
+
+.app { width: 100%; max-width: 430px; height: 100%; max-height: 900px; background: var(--chat-bg); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+@media (min-width: 600px) { .app { height: calc(100% - 32px); border-radius: 28px; box-shadow: 0 20px 50px rgba(30,42,56,.25); border: 10px solid var(--ink); } }
+
+header { background: var(--green); color: #fff; padding: 10px max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px)); }
+.top { display: flex; align-items: center; gap: 12px; }
+.avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--turmeric); color: var(--ink); display: grid; place-items: center; font-family: var(--font-head); font-weight: 800; font-size: 20px; flex: none; }
+.who { flex: 1; min-width: 0; }
+.who h1 { font-family: var(--font-head); font-size: 20px; line-height: 1.1; margin: 0; font-weight: 700; }
+.who p { margin: 0; font-size: 13px; opacity: .85; }
+.reset { background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 16px; padding: 4px 12px; font-size: 13px; }
+.tabs { display: flex; margin-top: 8px; }
+.tab { flex: 1; background: none; border: 0; color: rgba(255,255,255,.75); padding: 8px 0 10px; font-weight: 600; font-size: 15px; border-bottom: 3px solid transparent; }
+.tab[aria-selected="true"] { color: #fff; border-bottom-color: var(--turmeric); }
+
+.view { flex: 1; min-height: 0; overflow-y: auto; }
+#chat { padding: 12px 12px 4px; display: flex; flex-direction: column; gap: 6px; }
+.demo-note { align-self: center; background: #FFF4CF; color: #6B5310; font-size: 12.5px; padding: 4px 10px; border-radius: 8px; text-align: center; max-width: 92%; margin-bottom: 6px; }
+.msg { max-width: 84%; padding: 7px 10px 18px; border-radius: 10px; position: relative; line-height: 1.35; font-size: 15.5px; box-shadow: 0 1px 1px rgba(0,0,0,.08); white-space: pre-line; overflow-wrap: anywhere; }
+.msg.out { align-self: flex-end; background: var(--bubble-out); border-top-right-radius: 2px; }
+.msg.in { align-self: flex-start; background: var(--bubble-in); border-top-left-radius: 2px; }
+.msg .time { position: absolute; right: 8px; bottom: 3px; font-size: 11px; color: var(--muted); }
+.msg .em { color: var(--green); font-weight: 700; display: block; }
+.msg .warn { color: var(--red); font-weight: 700; display: block; }
+.msg .sub { color: var(--muted); font-size: 13px; display: block; margin-top: 4px; font-style: italic; }
+.voice { display: flex; align-items: center; gap: 8px; min-width: 210px; }
+.play { width: 30px; height: 30px; border-radius: 50%; background: var(--green-2); color: #fff; display: grid; place-items: center; font-size: 12px; flex: none; }
+.wave { flex: 1; display: flex; align-items: center; gap: 2px; height: 24px; }
+.wave i { display: block; width: 3px; background: #7FA99B; border-radius: 2px; }
+.dur { font-size: 12px; color: var(--muted); }
+.billimg { display: block; width: 220px; max-width: 100%; border-radius: 6px; margin-bottom: 4px; }
+.bill-sample { width: 220px; max-width: 100%; background: #FBF8F1; border: 1px dashed #B9AE98; border-radius: 6px; padding: 8px 10px; font-size: 13px; line-height: 1.35; margin-bottom: 4px; white-space: normal; }
+.bill-sample b { font-family: var(--font-head); font-size: 15px; }
+.bill-sample .row { display: flex; justify-content: space-between; }
+.actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.actions button { border: 1px solid var(--green-2); background: #fff; color: var(--green); border-radius: 16px; padding: 4px 12px; font-weight: 600; font-size: 14px; }
+.actions button.primary { background: var(--green-2); color: #fff; }
+.actions button:disabled { opacity: .45; cursor: default; }
+header { padding-bottom: 10px; }
+.listbtn { display: block; width: calc(100% + 20px); margin: 8px -10px -4px; border: 0; border-top: 1px solid #E6E1D6; background: none; color: #1A8A73; font-weight: 600; font-size: 15px; padding: 8px 0 2px; text-align: center; }
+.doc { display: flex; align-items: center; gap: 10px; background: #F1EEE6; border-radius: 8px; padding: 8px 10px; margin-bottom: 4px; min-width: 220px; }
+.doc .ic { width: 34px; height: 40px; border-radius: 4px; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; flex: none; }
+.doc .dn { font-weight: 600; font-size: 14px; line-height: 1.2; }
+.doc .dm { font-size: 12px; color: var(--muted); }
+.sysnote { align-self: center; background: #E1F0FA; color: #3D5566; font-size: 12.5px; padding: 3px 10px; border-radius: 8px; margin: 4px 0; }
+.ledger { display: block; margin-top: 4px; }
+.ledger .lr { display: flex; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; }
+.typing { align-self: flex-start; background: #fff; border-radius: 10px; padding: 8px 12px; font-size: 13px; color: var(--muted); }
+
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 6px 10px; scrollbar-width: none; flex: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; background: #fff; border: 1px solid var(--line); color: var(--ink); border-radius: 16px; padding: 5px 12px; font-size: 14px; }
+.composer { display: flex; gap: 6px; align-items: center; padding: 6px max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); flex: none; }
+.field { flex: 1; min-width: 0; display: flex; align-items: center; background: #fff; border-radius: 22px; padding: 0 6px 0 14px; }
+.field input { flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 16px; padding: 10px 0; background: transparent; color: var(--ink); }
+.iconbtn { background: none; border: 0; font-size: 20px; padding: 6px; color: var(--muted); }
+.send { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--green-2); color: #fff; font-size: 19px; flex: none; display: grid; place-items: center; }
+
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.18); padding: 14px max(14px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); z-index: 5; }
+.sheet h2 { font-family: var(--font-head); font-size: 18px; margin: 0 0 2px; }
+.sheet p.hint { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.sheet .opt { display: block; width: 100%; text-align: left; background: #F4F1EA; border: 0; border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; font-size: 15px; color: var(--ink); }
+.sheet .opt small { display: block; color: var(--muted); font-size: 12.5px; }
+.sheet .close { background: none; border: 0; color: var(--red); font-weight: 700; padding: 6px 0 0; }
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,.25); z-index: 4; }
+
+#khata, #hisaab { padding: 14px max(14px, env(safe-area-inset-right, 0px)) 20px max(14px, env(safe-area-inset-left, 0px)); background: #F7F4EE; }
+.totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.tot { background: #fff; border-radius: 12px; padding: 10px 12px; }
+.tot .k { font-size: 13px; color: var(--muted); margin: 0; }
+.tot .v { font-family: var(--font-head); font-size: 24px; font-weight: 800; margin: 0; font-variant-numeric: tabular-nums; }
+.tot.get .v { color: var(--green); }
+.tot.give .v { color: var(--red); }
+.sec { font-family: var(--font-head); font-size: 17px; margin: 14px 0 6px; }
+.list { background: #fff; border-radius: 12px; overflow: hidden; }
+.row-i { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #EEE8DC; }
+.row-i:last-child { border-bottom: 0; }
+.row-i .nm { flex: 1; min-width: 0; font-weight: 600; }
+.row-i .nm small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.row-i .amt { font-variant-numeric: tabular-nums; font-weight: 700; }
+.row-i .amt.get { color: var(--green); }
+.row-i .amt.give { color: var(--red); }
+.row-i .amt.zero { color: var(--muted); font-weight: 500; }
+.remind { border: 1px solid var(--green-2); background: #fff; color: var(--green); border-radius: 14px; padding: 2px 10px; font-size: 13px; font-weight: 600; }
+.sumcard { background: #fff; border-radius: 14px; padding: 14px 16px; }
+.sumcard h2 { font-family: var(--font-head); margin: 0; font-size: 22px; }
+.sumcard .date { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.line { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #E3DCCD; font-variant-numeric: tabular-nums; }
+.line:last-child { border-bottom: 0; }
+.line.big { font-weight: 700; font-size: 17px; }
+.paper { margin-top: 14px; font-size: 13.5px; color: var(--muted); line-height: 1.4; }
+.log { margin-top: 6px; }
+.log .row-i { font-size: 14px; }
+.empty { padding: 12px; color: var(--muted); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="app" id="app">
+  <header>
+    <div class="top">
+      <div class="avatar" aria-hidden="true">म</div>
+      <div class="who"><h1>Majhi Vahi ✓</h1><p id="status">Business account · online</p></div>
+      <button class="reset" id="reset" type="button">Naya demo</button>
+    </div>
+  </header>
+
+  <section class="view" id="chat" aria-live="polite"></section>
+
+  <div id="chatbar">
+    <div class="chips" id="chips"></div>
+    <form class="composer" id="composer">
+      <div class="field">
+        <input id="text" autocomplete="off" placeholder="Likhiye: Ramesh ko 500 udhaar" aria-label="Message">
+        <button class="iconbtn" type="button" id="photoBtn" aria-label="Bill ki photo bhejiye">📷</button>
+      </div>
+      <button class="send" type="button" id="micBtn" aria-label="Voice note bhejiye">🎤</button>
+    </form>
+  </div>
+  <input type="file" id="file" accept="image/*" hidden>
+</div>
+
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const chat = $('#chat');
+  const KEY = 'majhi-vahi-demo-v2';
+  const rs = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+  const now = () => new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const cap = (s) => s.trim().replace(/\s+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+
+  function seed() {
+    return {
+      customers: { Ramesh: 800, Sunita: 300, Ganesh: 450, Prakash: 0 },
+      suppliers: { 'Patil Traders': { due: 0, date: '' }, 'Shree Agencies': { due: 3200, date: '25 Nov' } },
+      today: { sales: 0, cash: 0, upi: 0, credit: 0, received: 0, paidSup: 0 },
+      log: [], chat: []
+    };
+  }
+  let S;
+  try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { S = seed(); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  /* ---------- rendering messages ---------- */
+  function bubble(side, html, opts) {
+    opts = opts || {};
+    const d = document.createElement('div');
+    d.className = 'msg ' + side;
+    d.innerHTML = html + '<span class="time">' + (opts.time || now()) + (side === 'out' ? ' ✓✓' : '') + '</span>';
+    chat.appendChild(d);
+    if (!opts.restore) { S.chat.push({ side, html, time: opts.time || now() }); save(); }
+    chat.scrollTop = chat.scrollHeight;
+    return d;
+  }
+  function wave() {
+    let h = '';
+    for (let i = 0; i < 26; i++) h += '<i style="height:' + (5 + Math.round(Math.abs(Math.sin(i * 1.7)) * 17)) + 'px"></i>';
+    return h;
+  }
+  function voiceHtml(text, secs) {
+    return '<div class="voice"><span class="play">▶</span><span class="wave">' + wave() + '</span><span class="dur">0:0' + secs + '</span></div><span class="sub">Suna: “' + esc(text) + '”</span>';
+  }
+  function botSay(html, actions) {
+    const t = document.createElement('div');
+    t.className = 'typing'; t.textContent = 'likh raha hai…';
+    chat.appendChild(t); chat.scrollTop = chat.scrollHeight;
+    setTimeout(() => {
+      t.remove();
+      const el = bubble('in', html);
+      if (actions) attachActions(el, actions);
+    }, 650);
+  }
+  function attachActions(el, actions) {
+    const box = document.createElement('div');
+    box.className = 'actions';
+    actions.forEach((a, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = a.label; if (i === 0) b.className = 'primary';
+      b.onclick = () => { box.querySelectorAll('button').forEach((x) => (x.disabled = true)); a.run(); };
+      box.appendChild(b);
+    });
+    el.insertBefore(box, el.querySelector('.time'));
+  }
+
+  /* ---------- the ledger ---------- */
+  function findName(map, name) {
+    const k = Object.keys(map).find((x) => x.toLowerCase() === name.toLowerCase());
+    return k || null;
+  }
+  function findSupplier(text) {
+    const t = text.toLowerCase();
+    return Object.keys(S.suppliers).find((s) => t.includes(s.toLowerCase()) || t.includes(s.split(' ')[0].toLowerCase())) || null;
+  }
+  function amount(text) {
+    const m = text.replace(/(\d),(\d)/g, '$1$2').match(/\d+(\.\d+)?/g);
+    return m ? m.map(Number) : [];
+  }
+  function dateIn(text) {
+    const m = text.toLowerCase().match(/(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/);
+    if (m) return { str: m[1] + ' ' + cap(m[2]), nums: [Number(m[1])] };
+    const d = new Date(); d.setDate(d.getDate() + 15);
+    return { str: d.getDate() + ' ' + cap(MONTHS[d.getMonth()]), nums: [] };
+  }
+  function logIt(text) { S.log.unshift({ t: now(), text }); S.log = S.log.slice(0, 40); }
+
+  function apply(p) {
+    const T = S.today;
+    if (p.type === 'credit') { S.customers[p.name] = (S.customers[p.name] || 0) + p.amt; T.credit += p.amt; logIt(p.name + ' ko udhaar ' + rs(p.amt)); }
+    if (p.type === 'received') { S.customers[p.name] = Math.max(0, (S.customers[p.name] || 0) - p.amt); T.received += p.amt; logIt(p.name + ' se mila ' + rs(p.amt)); }
+    if (p.type === 'sale') { T.sales += p.amt; T.upi += p.upi; T.cash += p.amt - p.upi; logIt('Bikri ' + rs(p.amt)); }
+    if (p.type === 'bill') { const s = S.suppliers[p.name] || (S.suppliers[p.name] = { due: 0, date: '' }); s.due += p.amt; s.date = p.date; logIt(p.name + ' bill ' + rs(p.amt)); }
+    if (p.type === 'paysup') { const s = S.suppliers[p.name]; s.due = Math.max(0, s.due - p.amt); if (!s.due) s.date = ''; T.paidSup += p.amt; logIt(p.name + ' ko bheja ' + rs(p.amt)); }
+    save();
+  }
+
+  function propose(p) {
+    let html;
+    if (p.type === 'credit') html = '<b>' + esc(p.name) + '</b>: ' + rs(p.amt) + ' udhaar.\nKul baaki ' + rs((S.customers[p.name] || 0) + p.amt) + '. Sahi hai?';
+    if (p.type === 'received') html = '<b>' + esc(p.name) + '</b> ne ' + rs(p.amt) + ' wapas diye.\nBaaki bachega ' + rs(Math.max(0, (S.customers[p.name] || 0) - p.amt)) + '. Sahi hai?';
+    if (p.type === 'sale') html = 'Aaj ki bikri ' + rs(p.amt) + (p.upi ? '\n(cash ' + rs(p.amt - p.upi) + ' · UPI ' + rs(p.upi) + ')' : ' (cash)') + '. Sahi hai?';
+    if (p.type === 'bill') html = '<b>' + esc(p.name) + '</b> ka bill ' + rs(p.amt) + '.\nDena hai ' + esc(p.date) + ' tak. Sahi hai?';
+    if (p.type === 'paysup') html = '<b>' + esc(p.name) + '</b> ko ' + rs(p.amt) + ' bheje.\nAb dena baaki ' + rs(Math.max(0, S.suppliers[p.name].due - p.amt)) + '. Sahi hai?';
+    botSay(html, [
+      { label: 'Haan, sahi ✓', run: () => { apply(p); botSay('<span class="em">Likh liya ✓</span>' + confirmLine(p)); } },
+      { label: 'Nahi, badlo', run: () => botSay('Theek hai, kuch nahi likha. Dobara boliye ya likhiye.') }
+    ]);
+  }
+  function confirmLine(p) {
+    if (p.type === 'credit' || p.type === 'received') return p.name + ' ka kul baaki: ' + rs(S.customers[p.name]);
+    if (p.type === 'sale') return 'Aaj ki kul bikri: ' + rs(S.today.sales);
+    if (p.type === 'bill' || p.type === 'paysup') return p.name + ' ko dena: ' + rs(S.suppliers[p.name].due) + (S.suppliers[p.name].date ? ' (' + S.suppliers[p.name].date + ' tak)' : '');
+    return '';
+  }
+
+  function summaryText() {
+    const T = S.today;
+    const lena = Object.values(S.customers).reduce((a, b) => a + b, 0);
+    const dena = Object.values(S.suppliers).reduce((a, b) => a + b.due, 0);
+    const next = Object.entries(S.suppliers).filter(([, v]) => v.due > 0).map(([k, v]) => k + ' ' + rs(v.due) + (v.date ? ' (' + v.date + ')' : '')).join(', ');
+    return '<span class="em">Aaj ka hisaab 🌙</span>' +
+      'Bikri: ' + rs(T.sales) + ' (cash ' + rs(T.cash) + ' · UPI ' + rs(T.upi) + ')\n' +
+      'Udhaar diya: ' + rs(T.credit) + '\nUdhaar wapas mila: ' + rs(T.received) + '\n' +
+      'Customers se lena: ' + rs(lena) + '\nSupplier ko dena: ' + rs(dena) + (next ? '\n<span class="sub" style="font-style:normal">' + esc(next) + '</span>' : '');
+  }
+
+  const MENU_BTN = '<button type="button" class="listbtn">☰ Menu dekhiye</button>';
+  function rows(pairs) {
+    return '<span class="ledger">' + pairs.map(([k, v]) => '<span class="lr"><span>' + esc(k) + '</span><b>' + v + '</b></span>').join('') + '</span>';
+  }
+  function khataMsg() {
+    const c = Object.entries(S.customers).filter(([, a]) => a > 0).sort((a, b) => b[1] - a[1]);
+    const total = c.reduce((s, [, a]) => s + a, 0);
+    if (!c.length) { botSay('Kisi ka kuch baaki nahi hai. 👍' + MENU_BTN); return; }
+    botSay('<span class="em">Kiska kitna baaki 📒</span>' + rows(c.map(([n, a]) => [n, rs(a)])) + '\nKul lena: <b>' + rs(total) + '</b>\nKisi ko yaad dilana ho to likhiye: <i>Ramesh ko yaad dilao</i>' + MENU_BTN);
+  }
+  function supplierMsg() {
+    const s = Object.entries(S.suppliers).filter(([, v]) => v.due > 0).sort((a, b) => b[1].due - a[1].due);
+    if (!s.length) { botSay('Kisi supplier ka kuch dena baaki nahi. 👍' + MENU_BTN); return; }
+    const total = s.reduce((t, [, v]) => t + v.due, 0);
+    botSay('<span class="em">Supplier ko dena 🚚</span>' + rows(s.map(([n, v]) => [n + (v.date ? ' · ' + v.date : ''), rs(v.due)])) + '\nKul dena: <b>' + rs(total) + '</b>\nTarikh se ek din pehle main yaad dila dungi.' + MENU_BTN);
+  }
+  function statementMsg() {
+    const m = cap(MONTHS[new Date().getMonth()]);
+    botSay('<div class="doc"><span class="ic">PDF</span><span><span class="dn">Majhi_Vahi_' + m + '_hisaab.pdf</span><br><span class="dm">2 pages · ' + S.log.length + ' entries</span></span></div>Is mahine ka poora hisaab. Chahein to print karke vahi ke saath rakhiye.<span class="sub">Demo: asli PDF nahi bana.</span>');
+  }
+  function remindPicker() {
+    const c = Object.entries(S.customers).filter(([, a]) => a > 0).sort((a, b) => b[1] - a[1]);
+    if (!c.length) { botSay('Kisi ka kuch baaki nahi hai. 👍'); return; }
+    openSheet('Kise yaad dilana hai?', 'WhatsApp list: ek naam chuniye', c.map(([n, a]) => ({ label: n, small: rs(a) + ' baaki', run: () => { bubble('out', esc(n) + ' ko yaad dilao'); remindFor(n); } })));
+  }
+  function openMenu() {
+    openSheet('Menu', 'Majhi Vahi', [
+      { label: '🌙 Aaj ka hisaab', run: () => { bubble('out', 'Aaj ka hisaab'); botSay(summaryText() + MENU_BTN); } },
+      { label: '📒 Kiska kitna baaki', run: () => { bubble('out', 'Kiska kitna baaki'); khataMsg(); } },
+      { label: '🚚 Supplier ko kitna dena', run: () => { bubble('out', 'Supplier ko kitna dena'); supplierMsg(); } },
+      { label: '🔔 Yaad dilao', small: 'Udhaar wale customer ko message', run: remindPicker },
+      { label: '📄 Mahine ka statement (PDF)', run: () => { bubble('out', 'Mahine ka statement'); statementMsg(); } },
+      { label: '❓ Kaise use karein', run: () => { bubble('out', 'Madad'); help(); } }
+    ]);
+  }
+  function eveningPush() {
+    const n = document.createElement('div'); n.className = 'sysnote'; n.textContent = 'Shaam 8:00 · Majhi Vahi ne khud bheja';
+    chat.appendChild(n); S.chat.push({ side: 'note', html: n.textContent }); save();
+    botSay(summaryText() + 'Sab sahi hai? Kuch chhoot gaya ho to abhi bhej dijiye.' + MENU_BTN);
+  }
+  chat.addEventListener('click', (e) => { if (e.target.closest('.listbtn')) openMenu(); });
+
+  function remindFor(name) {
+    const amt = S.customers[name] || 0;
+    if (!amt) { botSay(esc(name) + ' ka kuch baaki nahi hai. 👍'); return; }
+    botSay('Yeh message ' + esc(name) + ' ko jayega:\n\n<i>“Namaste ' + esc(name) + ' ji, Sunil Kirana mein aapka ' + rs(amt) + ' baaki hai. Suvidha ho to UPI ya cash se de dijiye. Dhanyavaad!”</i>', [
+      { label: 'Bhejo', run: () => botSay('<span class="em">Bhej diya ✓</span><span class="sub">Demo: asli message nahi gaya.</span>') },
+      { label: 'Rehne do', run: () => botSay('Theek hai, nahi bheja.') }
+    ]);
+  }
+
+  /* ---------- understanding a message ---------- */
+  function understand(raw) {
+    const text = raw.trim();
+    const t = text.toLowerCase();
+    const nums = amount(text);
+
+    if (/^menu$|^☰/.test(t)) { botSay('Neeche Menu dabaiye 👇' + MENU_BTN); return; }
+    if (/statement|pdf/.test(t)) { statementMsg(); return; }
+    if (/hisaab|hisab|hishob|summary/.test(t) && !/kiska|sab/.test(t)) { botSay(summaryText() + MENU_BTN); return; }
+    if (/kiska|khata|sabka|sab ka|list/.test(t) && !nums.length) { khataMsg(); return; }
+    if (/supplier|dena/.test(t) && !nums.length && !findSupplier(text)) { supplierMsg(); return; }
+    if (/help|madad|kaise|\?$/.test(t) && !nums.length && !/kitna|baaki|baki/.test(t)) { help(); return; }
+    if (/yaad|remind/.test(t)) {
+      const m = text.match(/([A-Za-z]+)\s+(?:ko|la)/i);
+      const who = m && findName(S.customers, m[1]);
+      if (who) { remindFor(who); return; }
+      const top = Object.entries(S.customers).sort((a, b) => b[1] - a[1])[0];
+      remindFor(top[0]); return;
+    }
+    if (/kitna|baaki|baki|balance/.test(t) && !nums.length) {
+      const m = text.match(/([A-Za-z]+)\s+(?:ka|ki|che|cha|chi)\b/i);
+      const who = m && findName(S.customers, m[1]);
+      const sup = findSupplier(text);
+      if (who) { botSay('<b>' + esc(who) + '</b> ka baaki: ' + rs(S.customers[who])); return; }
+      if (sup) { botSay('<b>' + esc(sup) + '</b> ko dena: ' + rs(S.suppliers[sup].due)); return; }
+    }
+    if (!nums.length) { botSay('Samajh nahi aaya 🙏 Rakam ke saath likhiye, jaise:\n<i>Ramesh ko 500 udhaar</i>\n<i>Sunita ne 300 wapas diye</i>\n<i>Aaj ki bikri 4500</i>'); return; }
+
+    if (/bikri|bikari|sale|vikri|galla/.test(t)) {
+      const total = nums[0];
+      const um = t.replace(/(\d),(\d)/g, '$1$2').match(/upi\D*(\d+)/);
+      const upi = um ? Math.min(Number(um[1]), total) : 0;
+      propose({ type: 'sale', amt: total, upi }); return;
+    }
+    if (/bill|maal|stock/.test(t)) {
+      const sup = findSupplier(text);
+      const m = text.match(/^([A-Za-z][A-Za-z ]*?)\s+(?:ka|ki|che|cha)?\s*bill/i);
+      const name = sup || (m ? cap(m[1]) : 'Supplier');
+      const d = dateIn(text);
+      const amt = nums.find((n) => !d.nums.includes(n)) || nums[0];
+      propose({ type: 'bill', name, amt, date: d.str }); return;
+    }
+    const sup = findSupplier(text);
+    if (sup && /bhej|chuka|payment|diye|diya|de diye/.test(t) && !/udhaar|udhar/.test(t)) {
+      propose({ type: 'paysup', name: sup, amt: nums[0] }); return;
+    }
+    let m = text.match(/([A-Za-z]+)\s+(?:ne|kadun|kadoon)\s/i);
+    if (m && /wapas|vapas|jama|diye|diya|bhare|mile|dile/.test(t)) {
+      const name = findName(S.customers, m[1]) || cap(m[1]);
+      propose({ type: 'received', name, amt: nums[0] }); return;
+    }
+    m = text.match(/([A-Za-z]+)\s+(?:ko|la|ke naam)\s/i);
+    if (m) {
+      const name = findName(S.customers, m[1]) || cap(m[1]);
+      propose({ type: 'credit', name, amt: nums[0] }); return;
+    }
+    botSay('Yeh kiska hai? 🙏 Naam ke saath likhiye, jaise <i>Ramesh ko ' + nums[0] + ' udhaar</i>.');
+  }
+
+  function help() {
+    botSay('Aap aise bhej sakte hain:\n🎤 Voice note: <i>“Ramesh ko 500 udhaar diye”</i>\n📷 Supplier ke bill ki photo\n✍️ <i>Sunita ne 300 wapas diye</i>\n✍️ <i>Aaj ki bikri 6850 UPI 2950</i>\n✍️ <i>Ramesh ka kitna baaki?</i>\n✍️ <i>Aaj ka hisaab</i>\n\nAapki laal vahi waise hi chalti rahegi. Hum bas uska backup hain.');
+  }
+
+  /* ---------- inputs ---------- */
+  function userText(text) {
+    if (!text.trim()) return;
+    bubble('out', esc(text));
+    understand(text);
+  }
+  function userVoice(text) {
+    bubble('out', voiceHtml(text, 3 + (text.length % 5)));
+    understand(text);
+  }
+
+  const CHIPS = [
+    ['🎤 Ramesh ko 500 udhaar', () => userVoice('Ramesh ko 500 rupaye udhaar diye')],
+    ['🎤 Sunita ne 300 wapas diye', () => userVoice('Sunita ne 300 rupaye wapas diye')],
+    ['📷 Patil Traders bill', () => sampleBill()],
+    ['Aaj ki bikri 6850 UPI 2950', () => userText('Aaj ki bikri 6850 UPI 2950')],
+    ['☰ Menu', () => openMenu()],
+    ['🌙 Shaam 8 baje ka message', () => eveningPush()],
+    ['Ramesh ka kitna baaki?', () => userText('Ramesh ka kitna baaki?')],
+    ['Ramesh ko yaad dilao', () => userText('Ramesh ko yaad dilao')]
+  ];
+  const chips = $('#chips');
+  CHIPS.forEach(([label, fn]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = label; b.onclick = fn;
+    chips.appendChild(b);
+  });
+
+  function sampleBill() {
+    bubble('out', '<div class="bill-sample"><b>Patil Traders, Satara</b><div class="row"><span>Tata Salt 50 pkt</span><span>1,250</span></div><div class="row"><span>Fortune oil 1L × 40</span><span>6,200</span></div><div class="row"><span>Parle-G box × 10</span><span>4,950</span></div><div class="row"><b>Kul</b><b>12,400</b></div><div>Bhugtan: 2 Dec tak</div></div>Bill');
+    propose({ type: 'bill', name: 'Patil Traders', amt: 12400, date: '2 Dec' });
+  }
+
+  let sheetEl = null;
+  function openSheet(title, hint, options) {
+    closeSheet();
+    const scrim = document.createElement('div'); scrim.className = 'scrim'; scrim.onclick = closeSheet;
+    const sh = document.createElement('div'); sh.className = 'sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', title);
+    sh.innerHTML = '<h2>' + title + '</h2><p class="hint">' + hint + '</p>';
+    options.forEach((o) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'opt';
+      b.innerHTML = esc(o.label) + (o.small ? '<small>' + esc(o.small) + '</small>' : '');
+      b.onclick = () => { closeSheet(); o.run(); };
+      sh.appendChild(b);
+    });
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'close'; c.textContent = 'Band karo'; c.onclick = closeSheet;
+    sh.appendChild(c);
+    const app = $('#app'); app.appendChild(scrim); app.appendChild(sh);
+    sheetEl = [scrim, sh];
+    sh.querySelector('.opt').focus();
+  }
+  function closeSheet() { if (sheetEl) { sheetEl.forEach((e) => e.remove()); sheetEl = null; } }
+
+  $('#micBtn').onclick = () => {
+    const typed = $('#text').value.trim();
+    if (typed) { $('#text').value = ''; userText(typed); return; }
+    openSheet('Voice note (demo)', 'Demo mein mic nahi chalta. Ek sample voice note chuniye, ya neeche apne shabdon mein likh kar bhejiye.', [
+      { label: '“Ramesh ko 500 rupaye udhaar diye”', run: () => userVoice('Ramesh ko 500 rupaye udhaar diye') },
+      { label: '“Ganesh ne 450 wapas diye”', run: () => userVoice('Ganesh ne 450 wapas diye') },
+      { label: '“Aaj ki bikri 6850, UPI 2950”', run: () => userVoice('Aaj ki bikri 6850 UPI 2950') },
+      { label: '“Shree Agencies ko 3200 bhej diye”', run: () => userVoice('Shree Agencies ko 3200 bhej diye') },
+      { label: '“Prakash la 250 udhaar dile”', small: 'Marathi', run: () => userVoice('Prakash la 250 udhaar dile') }
+    ]);
+  };
+  $('#photoBtn').onclick = () => openSheet('Bill ki photo', 'Sample bill bhejiye, ya phone se asli photo chuniye.', [
+    { label: 'Sample: Patil Traders bill, ₹12,400', run: sampleBill },
+    { label: 'Phone se photo chuniye', small: 'Phir supplier ka naam aur rakam likhiye', run: () => $('#file').click() }
+  ]);
+  $('#file').onchange = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const img = document.createElement('img');
+      img.onload = () => {
+        const c = document.createElement('canvas'); const w = 440; c.width = w; c.height = Math.round(img.height * w / img.width);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const small = c.toDataURL('image/jpeg', 0.6);
+        bubble('out', '<img class="billimg" src="' + small + '" alt="Bill ki photo">Bill');
+        botSay('Photo mil gayi ✓ Is demo mein bill padha nahi jaata.\nSupplier ka naam aur rakam likhiye, jaise:\n<i>Patil Traders bill 12400 2 Dec</i>');
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(f);
+    e.target.value = '';
+  };
+  $('#composer').onsubmit = (e) => { e.preventDefault(); const v = $('#text').value; $('#text').value = ''; userText(v); updateSend(); };
+  function updateSend() { $('#micBtn').textContent = $('#text').value.trim() ? '➤' : '🎤'; $('#micBtn').setAttribute('aria-label', $('#text').value.trim() ? 'Bhejiye' : 'Voice note bhejiye'); }
+  $('#text').addEventListener('input', updateSend);
+
+  /* ---------- start ---------- */
+  function start() {
+    chat.innerHTML = '<div class="demo-note">Demo · sample naam aur rakam · koi asli message nahi jaata</div>';
+    if (S.chat.length) {
+      S.chat.forEach((m) => {
+        if (m.side === 'note') { const n = document.createElement('div'); n.className = 'sysnote'; n.textContent = m.html; chat.appendChild(n); }
+        else bubble(m.side, m.html, { time: m.time, restore: true });
+      });
+    } else {
+      bubble('in', '<span class="em">Namaste Sunil ji 🙏</span>Main aapki Majhi Vahi hoon. Udhaar, bikri ya supplier ka bill, bas voice note ya photo bhejiye. Main likh lungi aur shaam ko hisaab bhejungi.\n\nNeeche diye button dabaiye, ya khud likhiye.' + MENU_BTN);
+    }
+  }
+  $('#reset').onclick = () => { closeSheet(); S = seed(); save(); start(); };
+  start();
+})();
+</script>
