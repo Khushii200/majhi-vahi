@@ -1,10 +1,12 @@
 import { jsPDF } from 'jspdf';
-import { describe, owedBySupplier, owedToUs, totals, type Ledger } from './ledger';
+import { dena, describe, lena, totals, type Ledger } from './ledger';
 import { MONTHS, cap, translit } from './text';
 
 // The built-in PDF fonts have no ₹ sign and no Devanagari, so the PDF uses "Rs." and Latin names.
 const money = (n: number) => 'Rs. ' + Math.round(n).toLocaleString('en-IN');
 const latin = (s: string) => cap(translit(s).replace(/[^\x20-\x7E]/g, ''));
+/** Same, but keeps the sentence's own capitals ("Ganesh ko udhaar", not "Ganesh Ko Udhaar"). */
+const plain = (s: string) => translit(s).replace(/[^\x20-\x7E]/g, '').replace(/^./, (c) => c.toUpperCase());
 
 /** Builds the monthly statement. Returns its size; with `save` it also downloads it. */
 export function makeStatement(l: Ledger, month: string, shop: { name: string; owner: string }, save: boolean) {
@@ -24,7 +26,7 @@ export function makeStatement(l: Ledger, month: string, shop: { name: string; ow
     doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(16);
     doc.text('Majhi Vahi  -  ' + latin(shop.name), M, 12);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
-    doc.text('Mahine ka hisaab: ' + monthName, M, 19);
+    doc.text('Mahine ki vahi: ' + monthName, M, 19);
     doc.text('Banaya: ' + new Date().toLocaleDateString('en-IN'), W - M, 19, { align: 'right' });
     doc.setTextColor(30, 42, 56);
     yy = 36;
@@ -44,34 +46,37 @@ export function makeStatement(l: Ledger, month: string, shop: { name: string; ow
   header();
   title('Is mahine ka total');
   const pairs: [string, number][] = [
-    ['Kul bikri', T.sales], ['  Cash', T.cash], ['  UPI', T.upi],
-    ['Udhaar diya', T.credit], ['Udhaar wapas mila', T.received],
-    ['Supplier ke naye bill', T.bills], ['Supplier ko bheja', T.paidSup],
+    ['Bikri', T.sales], ['  Cash', T.cash], ['  UPI', T.upi],
+    ['Udhaar diya', T.udhaarDiya], ['Udhaar ke paise aaye', T.paiseAaye],
+    ['Maal udhaar aaya (bill)', T.maalAaya], ['Paise diye', T.paiseDiye],
   ];
   for (const [k, v] of pairs) row([[k, M, 'left'], [money(v), W - M, 'right']], !k.startsWith(' '));
   yy += 4;
 
-  title('Customers se lena (aaj tak)');
-  const c = owedToUs(l);
-  if (!c.length) row([['Kisi ka kuch baaki nahi', M, 'left']]);
-  for (const [n, a] of c) row([[latin(n), M, 'left'], [money(a), W - M, 'right']]);
-  row([['Kul', M, 'left'], [money(c.reduce((s, [, a]) => s + a, 0)), W - M, 'right']], true);
+  title('Khata: kiska kitna (aaj tak)');
+  const L = lena(l), D = dena(l);
+  if (!L.length && !D.length) row([['Sab hisaab barabar', M, 'left']]);
+  else row([['Naam', M, 'left'], ['Lena', 150, 'right'], ['Dena', W - M, 'right']], true);
+  for (const [n, a] of L) row([[latin(n), M, 'left'], [money(a), 150, 'right']]);
+  for (const [n, a, due] of D) row([[latin(n), M, 'left'], [due ? 'Tarikh: ' + due : '', 95, 'left'], [money(a), W - M, 'right']]);
+  if (L.length || D.length) {
+    row([['Kul', M, 'left'], [money(L.reduce((s, [, a]) => s + a, 0)), 150, 'right'], [money(D.reduce((s, [, a]) => s + a, 0)), W - M, 'right']], true);
+  }
   yy += 4;
 
-  title('Supplier ko dena (aaj tak)');
-  const s = owedBySupplier(l);
-  if (!s.length) row([['Kisi supplier ka kuch baaki nahi', M, 'left']]);
-  for (const [n, v] of s) row([[latin(n), M, 'left'], [v.date ? 'Tarikh: ' + v.date : '', 120, 'left'], [money(v.due), W - M, 'right']]);
-  yy += 4;
-
-  title('Saari entries (' + entries.length + ')');
+  // The vahi itself: one line per entry, oldest first, Jama (aaya) and Naam (gaya) columns.
+  title('Vahi: saari entries (' + entries.length + ')');
   if (!entries.length) row([['Is mahine koi entry nahi', M, 'left']]);
-  else row([['Tarikh', M, 'left'], ['Kya', 50, 'left'], ['Rakam', W - M, 'right']], true);
+  else row([['Tarikh', M, 'left'], ['Vivaran', 48, 'left'], ['Jama (aaya)', 160, 'right'], ['Naam (gaya)', W - M, 'right']], true);
+  let jama = 0, naam = 0;
   for (const { at, entry } of entries) {
     const d = new Date(at);
     const when = d.getDate() + ' ' + cap(MONTHS[d.getMonth()]) + ', ' + d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
-    row([[when, M, 'left'], [latin(describe(entry)), 50, 'left'], [money(entry.amt), W - M, 'right']]);
+    const inn = entry.dir === 'in';
+    if (inn) jama += entry.amt; else naam += entry.amt;
+    row([[when, M, 'left'], [plain(describe(entry)).slice(0, 52), 48, 'left'], [inn ? money(entry.amt) : '', 160, 'right'], [inn ? '' : money(entry.amt), W - M, 'right']]);
   }
+  if (entries.length) row([['Kul', M, 'left'], [money(jama), 160, 'right'], [money(naam), W - M, 'right']], true);
 
   const pages = doc.getNumberOfPages();
   for (let p = 1; p <= pages; p++) {

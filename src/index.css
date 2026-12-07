@@ -185,3 +185,19 @@ header { background: var(--green); color: #fff; display: flex; align-items: cent
 .row-btns { display: flex; justify-content: flex-end; gap: 16px; align-items: center; }
 .primary { background: var(--green-2); color: #fff; border: 0; border-radius: 20px; padding: 9px 22px; font-weight: 700; }
 .primary:disabled { opacity: .4; cursor: default; }
+
+/* single-entry vahi: rows with a small time/date line, and "tell the customer" */
+.lr .sub { display: block; font-size: 12px; color: var(--muted); line-height: 1.2; }
+.lr .sub.lena { color: var(--green-2); font-weight: 600; }
+.lr .sub.dena { color: var(--red); font-weight: 600; }
+.items .lr + .lr { border-top: 1px dashed rgba(0,0,0,.08); padding-top: 3px; margin-top: 2px; }
+.tell { display: block; width: 100%; margin: 8px 0 0; background: #E7F6EF; border: 1px solid #BFE5D3; border-radius: 8px; color: var(--green); font-weight: 700; font-size: 14.5px; padding: 8px 10px; text-align: left; }
+.tell.sent { background: none; border-style: dashed; color: var(--muted); font-weight: 600; }
+.kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 14px; border: 0; padding: 0; }
+.kinds legend { font-size: 13.5px; color: var(--muted); margin-bottom: 6px; padding: 0; }
+.kinds label { border: 1.5px solid var(--line); border-radius: 18px; padding: 6px 12px; font-size: 14.5px; cursor: pointer; }
+.kinds input { position: absolute; opacity: 0; pointer-events: none; }
+.kinds label:has(input:checked) { border-color: var(--accent); background: #E7F6EF; color: var(--green); font-weight: 700; }
+.kinds label:has(input:focus-visible) { outline: 3px solid var(--turmeric); outline-offset: 2px; }
+.sheet .quote { white-space: pre-line; font-style: normal; margin-bottom: 12px; }
+.fld small { color: var(--muted); font-size: 12.5px; }

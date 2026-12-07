@@ -2,6 +2,8 @@
 
 Majhi Vahi is a working prototype of a WhatsApp-style bookkeeping assistant for kirana shops. The shopkeeper speaks, types or sends a bill photo. The bot repeats the entry back and saves it only after the shopkeeper says "Haan, sahi". Every evening it sends the day's hisaab.
 
+It keeps a **single-entry vahi**, like the shop's red book: one running list where every line is something that went to someone (naam) or came from someone (jama). Nothing else is stored. Each person's balance (lena or dena) is worked out from that list, so customers and suppliers are just names in the same book.
+
 **Live:** https://khushii200.github.io/majhi-vahi/ (open it in Chrome on any phone; use ⋮ → "Add to Home screen" to install it like an app).
 
 The live site runs on GitHub Pages, which only serves files. Everything works there except reading bill photos, which needs the small server below. The online version tells you this and offers the sample bill. Each push to `main` redeploys automatically (`.github/workflows/deploy.yml`).
@@ -14,10 +16,12 @@ The live site runs on GitHub Pages, which only serves files. Everything works th
 |---|---|
 | 🎤 Voice notes | The mic records the audio, so it plays back like WhatsApp. At the same time, the browser's speech recognition writes down the words (Hindi, Marathi or English; pick under Menu → Awaaz ki bhasha). Works in **Chrome or Edge** (desktop and Android). |
 | 📷 Bill reading | The photo goes to a small server, which asks Claude (`claude-opus-5-5`) to read the supplier, items, total and due date. Nothing is saved until you confirm. You can correct any field with "Badlo". |
-| 📄 PDF statement | A real monthly PDF with totals, who owes what, supplier dues and every entry. |
+| 📄 PDF statement | A real monthly PDF laid out like a vahi page: totals, the khata (lena and dena), and every line with Jama (aaya) and Naam (gaya) columns. |
 | 🔔 Reminders | Opens WhatsApp with the reminder message filled in. The shopkeeper chooses the contact and presses send. |
 | 🌙 8 pm summary | Sent automatically after 8 pm if there were entries that day. The ⋮ menu can send it now for demos. |
-| ↩ Undo | "Galti hui? Hatao" under every saved entry. |
+| 📖 One vahi | "Aaj ki vahi" shows today's lines; "Ramesh ka hisaab" shows every line for one person; "Kiska kitna baaki" lists who owes the shop and whom the shop owes. |
+| 📲 Tell the customer | After an entry is saved, one tap opens WhatsApp with a message for that person ("aapke khate mein ₹500 likha gaya, kul baaki ₹1,300"). The number is asked once and remembered on the phone. The shopkeeper presses send, so nothing goes out on its own. |
+| ↩ Undo | "Galti hui? Hatao" under every saved entry removes that line from the vahi. |
 | 📱 Install | Can be added to a phone's home screen (PWA) and opens without internet. Bill reading needs internet. |
 
 Understanding Hinglish, Hindi (Devanagari) and Marathi works offline in the browser; it doesn't call an AI. The rules are in `src/lib/parse.ts`, and `npm test` checks them.
@@ -64,7 +68,7 @@ npm start
 
 - `src/bot.ts`: what the bot says and when (confirm → save → undo, reports, reminders, bills)
 - `src/lib/parse.ts`, `src/lib/text.ts`: understanding messages; Devanagari → Latin
-- `src/lib/ledger.ts`: balances and the entry log
+- `src/lib/ledger.ts`: the single-entry vahi (one list) and the balances worked out from it
 - `src/lib/useRecorder.ts`: mic recording and speech-to-text
 - `src/lib/pdf.ts`: the monthly statement
 - `server/index.ts`: bill reading with Claude (the API key stays here, never in the browser)

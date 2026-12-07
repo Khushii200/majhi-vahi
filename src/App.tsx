@@ -13,7 +13,8 @@ const CHIPS: [string, () => void][] = [
   ['🎤 सुनीता ने 300 वापस दिए', () => sampleVoice('सुनीता ने 300 रुपये वापस दिए')],
   ['🧾 Sample bill', sampleBill],
   ['Aaj ki bikri 6850 UPI 2950', () => handleText('Aaj ki bikri 6850 UPI 2950')],
-  ['Ramesh ka kitna baaki?', () => handleText('Ramesh ka kitna baaki?')],
+  ['📖 Ramesh ka hisaab', () => handleText('Ramesh ka hisaab')],
+  ['Aaj ki vahi', () => handleText('Aaj ki vahi')],
   ['Ramesh ko yaad dilao', () => handleText('Ramesh ko yaad dilao')],
   ['🎤 Aur voice notes…', () => openSampleVoices('Demo ke liye sample voice notes')],
   ['☰ Menu', openMenu],
@@ -57,7 +58,7 @@ export default function App() {
       </header>
 
       <main className="chat" ref={scroller} aria-live="polite">
-        <div className="e2e">🔒 Demo: sample naam aur rakam. Customers ko koi message apne aap nahi jaata.</div>
+        <div className="e2e">🔒 Demo: sample naam aur rakam. Customer ko message tabhi jaata hai jab aap WhatsApp mein bhejein.</div>
         {chat.map((m, i) => {
           const prev: Msg | undefined = chat[i - 1];
           const d = new Date(m.at);

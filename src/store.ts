@@ -8,12 +8,17 @@ export type Body =
   | { t: 'text'; text: string }
   | { t: 'voice'; audio?: string; duration: number; transcript: string; levels: number[] }
   | { t: 'image'; src: string; caption?: string }
-  | { t: 'sampleBill' }
+  | { t: 'sampleBill'; due?: string }
   | { t: 'proposal'; entry: Entry; text: string; state: 'pending' | 'yes' | 'no'; note?: string; logId?: string; fromBill?: { items: BillItem[]; dueRead: boolean } }
-  | { t: 'saved'; text: string; logId: string; undone?: boolean }
-  | { t: 'table'; title: string; rows: [string, string][]; footer?: string }
+  | { t: 'saved'; text: string; logId: string; undone?: boolean; tell?: Tell }
+  | { t: 'table'; title: string; rows: Row[]; footer?: string }
   | { t: 'doc'; month: string; name: string; pages: number; entries: number }
   | { t: 'reminder'; name: string; amt: number; state: 'pending' | 'sent' | 'no' };
+
+/** A WhatsApp message for the person an entry is about, so they see what was written. */
+export interface Tell { name: string; text: string; sent?: boolean }
+/** Label, amount, and an optional small line (time or date). */
+export type Row = [string, string, string?];
 
 export interface Msg {
   id: string;
@@ -27,28 +32,31 @@ export interface Msg {
 export interface SheetOption { label: string; small?: string; run: () => void }
 export type Sheet =
   | { kind: 'options'; title: string; hint?: string; options: SheetOption[] }
-  | { kind: 'edit'; msgId: string };
+  | { kind: 'edit'; msgId: string }
+  | { kind: 'tell'; name: string; text: string; msgId?: string; reminder?: boolean };
 
 export interface AppState {
   ledger: Ledger;
   chat: Msg[];
   lang: Lang;
+  /** WhatsApp numbers the shopkeeper saved, by name. */
+  phones: Record<string, string>;
   lastPush: string;
   typing: boolean;
   sheet: Sheet | null;
 }
 
-const KEY = 'majhi-vahi-v3';
+const KEY = 'majhi-vahi-v4'; // v4: single-entry vahi (one list)
 const MAX_CHAT = 200;
 
 function fresh(): AppState {
-  return { ledger: seedLedger(), chat: [], lang: 'hi-IN', lastPush: '', typing: false, sheet: null };
+  return { ledger: seedLedger(), chat: [], lang: 'hi-IN', phones: {}, lastPush: '', typing: false, sheet: null };
 }
 
 function load(): AppState {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (s?.ledger && Array.isArray(s.chat)) return { ...fresh(), ...s, typing: false, sheet: null };
+    if (Array.isArray(s?.ledger?.log) && Array.isArray(s.chat)) return { ...fresh(), ...s, typing: false, sheet: null };
   } catch { /* fall through */ }
   return fresh();
 }
@@ -60,8 +68,8 @@ let saveTimer = 0;
 function persist() {
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
-    const { ledger, chat, lang, lastPush } = state;
-    const data = { ledger, chat: chat.slice(-MAX_CHAT), lang, lastPush };
+    const { ledger, chat, lang, phones, lastPush } = state;
+    const data = { ledger, chat: chat.slice(-MAX_CHAT), lang, phones, lastPush };
     try { localStorage.setItem(KEY, JSON.stringify(data)); }
     catch {
       // Storage full (voice notes and photos are big): drop media from older messages and retry.

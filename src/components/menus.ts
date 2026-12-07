@@ -1,4 +1,4 @@
-import { eveningPush, handleVoice, help, khata, remindPicker, sampleBill, send, statement, summary, suppliers } from '../bot';
+import { eveningPush, handleVoice, help, khata, remindPicker, sampleBill, send, statement, summary, vahi, vahiPicker } from '../bot';
 import { downsample } from '../lib/useRecorder';
 import { getState, openSheet, resetAll, setState, type Lang } from '../store';
 import { greetIfEmpty } from '../bot';
@@ -10,10 +10,11 @@ export function openMenu() {
     kind: 'options', title: 'Menu', hint: 'Majhi Vahi',
     options: [
       { label: '🌙 Aaj ka hisaab', run: () => { send({ t: 'text', text: 'Aaj ka hisaab' }); void summary(); } },
-      { label: '📒 Kiska kitna baaki', run: () => { send({ t: 'text', text: 'Kiska kitna baaki' }); void khata(); } },
-      { label: '🚚 Supplier ko kitna dena', run: () => { send({ t: 'text', text: 'Supplier ko kitna dena' }); void suppliers(); } },
+      { label: '📖 Aaj ki vahi', small: 'Aaj ki saari entries, ek list mein', run: () => { send({ t: 'text', text: 'Aaj ki vahi' }); void vahi(); } },
+      { label: '📒 Khata: kiska kitna', small: 'Kisse lena, kisko dena', run: () => { send({ t: 'text', text: 'Kiska kitna baaki' }); void khata(); } },
+      { label: '🔍 Ek naam ka hisaab', small: 'Customer ya supplier ki saari entries', run: vahiPicker },
       { label: '🔔 Yaad dilao', small: 'Udhaar wale customer ko WhatsApp message', run: remindPicker },
-      { label: '📄 Mahine ka statement (PDF)', run: () => { send({ t: 'text', text: 'Mahine ka statement' }); void statement(); } },
+      { label: '📄 Mahine ki vahi (PDF)', run: () => { send({ t: 'text', text: 'Mahine ka statement' }); void statement(); } },
       { label: '🗣️ Awaaz ki bhasha: ' + LANGS[getState().lang], small: 'Voice note kis bhasha mein samjhein', run: openLang },
       { label: '❓ Kaise use karein', run: () => { send({ t: 'text', text: 'Madad' }); void help(); } },
     ],

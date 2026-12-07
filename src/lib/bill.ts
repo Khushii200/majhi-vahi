@@ -29,9 +29,9 @@ export async function readBill(dataUrl: string): Promise<BillRead> {
 }
 
 /** "PATIL TRADERS, SATARA" → "Patil Traders" if we already know that supplier. */
-export function findSupplierLoose(map: Record<string, unknown>, read: string): string | null {
+export function findSupplierLoose(names: string[], read: string): string | null {
   const r = fold(read);
-  return Object.keys(map).find((k) => {
+  return names.find((k) => {
     const f = fold(k);
     return r.includes(f) || r.split(' ')[0] === f.split(' ')[0];
   }) ?? null;

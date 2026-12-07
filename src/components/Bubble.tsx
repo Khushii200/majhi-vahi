@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { confirm, downloadStatement, reminderText, sendReminder, undo } from '../bot';
+import { confirm, downloadStatement, openTell, reminderText, sendReminder, undo } from '../bot';
 import { getState, openSheet, type Msg } from '../store';
 import { rs } from '../lib/text';
 import { openMenu } from './menus';
@@ -68,7 +68,7 @@ function Content({ m }: { m: Msg }) {
             <span className="pb-row"><span>Fortune Oil 1L × 40</span><span>6,200</span></span>
             <span className="pb-row"><span>Parle-G box × 10</span><span>4,950</span></span>
             <span className="pb-row pb-tot"><span>Kul</span><span>12,400</span></span>
-            <span className="pb-sub">Bhugtan: 2 Dec tak · Sample bill</span>
+            <span className="pb-sub">Bhugtan: {b.due ?? '2 Dec'} tak · Sample bill</span>
           </div>
           <Meta m={m} />
         </>
@@ -105,7 +105,12 @@ function Content({ m }: { m: Msg }) {
       const exists = getState().ledger.log.some((x) => x.id === b.logId);
       return (
         <>
-          <div className="txt"><strong className="ok">Likh liya ✓</strong>{'\n'}<Fmt text={b.text} /><span className="spacer" /><Meta m={m} /></div>
+          <div className="txt"><strong className="ok">Vahi mein likh liya ✓</strong>{'\n'}<Fmt text={b.text} /><span className="spacer" /><Meta m={m} /></div>
+          {!b.undone && exists && b.tell && (
+            <button type="button" className={'tell' + (b.tell.sent ? ' sent' : '')} onClick={() => openTell(m.id)}>
+              {b.tell.sent ? '✓ ' + b.tell.name + ' ko WhatsApp kiya · phir bhejo' : '📲 ' + b.tell.name + ' ko WhatsApp par batao'}
+            </button>
+          )}
           {!b.undone && exists && <button type="button" className="undo" onClick={() => undo(m.id)}>↩ Galti hui? Hatao</button>}
           {b.undone && <span className="undone">Yeh entry hata di gayi</span>}
         </>
@@ -115,7 +120,11 @@ function Content({ m }: { m: Msg }) {
       return (
         <>
           <div className="txt"><strong>{b.title}</strong></div>
-          <div className="items">{b.rows.map(([k, v]) => <span className="lr" key={k}><span>{k}</span><b>{v}</b></span>)}</div>
+          <div className="items">
+            {b.rows.map(([k, v, sub], i) => (
+              <span className="lr" key={i}><span>{k}{sub && <small className={'sub' + (sub.startsWith('dena') ? ' dena' : sub === 'lena' ? ' lena' : '')}>{sub}</small>}</span><b>{v}</b></span>
+            ))}
+          </div>
           {b.footer && <div className="txt"><Fmt text={b.footer} /></div>}
           <Meta m={m} />
         </>
